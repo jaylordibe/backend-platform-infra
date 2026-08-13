@@ -43,7 +43,7 @@ database:
 
 ## Laravel
 
-Use the final runtime commands exposed by the Laravel template.
+Use whatever runtime commands your image exposes.
 
 Conceptually:
 

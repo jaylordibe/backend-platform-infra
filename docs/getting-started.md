@@ -1,21 +1,25 @@
 # Getting Started
 
-## Recommended repository
+## How to consume this repository
 
-Create a separate repository, for example:
+Either fork it, or reference the module by tag from your own Terraform:
 
-```text
-backend-platform-infra
+```hcl
+module "app" {
+  source = "git::https://github.com/jaylordibe/backend-platform-infra.git//providers/gcp/modules/application?ref=v1.0.0"
+  # ...
+}
 ```
 
-Put this package there. Do not place the provider module inside each application.
+Keep infrastructure in its own repository. Do not copy the provider module into
+each application.
 
 ## Version 0.1 strategy
 
 Use the GCP adapter first.
 
 AWS/Azure contracts are already defined so adding those providers later does not
-require changing the NestJS or Laravel templates.
+require changing your application code.
 
 ## 1. Create a GCP project for the environment
 
