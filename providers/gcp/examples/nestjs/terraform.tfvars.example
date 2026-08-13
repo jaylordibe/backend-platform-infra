@@ -1,0 +1,4 @@
+project_id    = "replace-me"
+region        = "asia-southeast1"
+api_image     = "asia-southeast1-docker.pkg.dev/PROJECT/REPOSITORY/app:GIT_SHA"
+jwt_secret_id = "nestjs-api-production-jwt-secret"

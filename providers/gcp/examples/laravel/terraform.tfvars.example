@@ -1,0 +1,6 @@
+project_id                     = "replace-me"
+region                         = "asia-southeast1"
+api_image                      = "asia-southeast1-docker.pkg.dev/PROJECT/REPOSITORY/app:GIT_SHA"
+app_key_secret_id              = "laravel-api-production-app-key"
+passport_private_key_secret_id = "laravel-api-production-passport-private-key"
+passport_public_key_secret_id  = "laravel-api-production-passport-public-key"

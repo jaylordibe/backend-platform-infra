@@ -1,0 +1,3 @@
+project_id  = "my-platform-project"
+region      = "asia-southeast1"
+bucket_name = "my-company-terraform-state"

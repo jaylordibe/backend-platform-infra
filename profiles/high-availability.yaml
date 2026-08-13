@@ -1,0 +1,24 @@
+name: high-availability
+
+api:
+  min_instances: 2
+  max_instances: 20
+
+worker:
+  instances: 2
+
+database:
+  high_availability: true
+  backups: true
+  point_in_time_recovery: true
+  deletion_protection: true
+
+redis:
+  high_availability: true
+  tls: true
+  auth: true
+
+operations:
+  tested_restore: required
+  tested_rollback: required
+  multi_instance_load_test: required

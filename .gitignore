@@ -1,0 +1,92 @@
+# ---------------------------------------------------------------------------
+# Terraform
+# ---------------------------------------------------------------------------
+
+# Local provider plugins / module cache
+**/.terraform/*
+**/.terraform.tfstate.lock.info
+
+# State files (remote backend is the source of truth — see providers/gcp/bootstrap/state)
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfstate.backup
+
+# Variable files — may contain project ids, secrets and environment specifics.
+# Examples are tracked on purpose.
+**/*.tfvars
+**/*.tfvars.json
+!**/*.tfvars.example
+!**/*.tfvars.json.example
+
+# Saved plans and their rendered output
+**/tfplan
+**/*.tfplan
+**/plan.out
+**/plan.json
+
+# Crash logs and override files
+crash.log
+crash.*.log
+**/override.tf
+**/override.tf.json
+**/*_override.tf
+**/*_override.tf.json
+
+# CLI config with credentials
+.terraformrc
+terraform.rc
+
+# NOTE: .terraform.lock.hcl is intentionally NOT ignored — commit it so provider
+# versions are reproducible across machines and CI.
+
+# ---------------------------------------------------------------------------
+# Cloud credentials / secrets
+# ---------------------------------------------------------------------------
+
+*.pem
+*.key
+*.p12
+*.pfx
+*-key.json
+*service-account*.json
+*credentials*.json
+gha-creds-*.json
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Tooling
+# ---------------------------------------------------------------------------
+
+.terragrunt-cache/
+.infracost/
+.tflint.d/
+tfsec-results.*
+checkov-report.*
+.terraform-docs.yml.bak
+
+# ---------------------------------------------------------------------------
+# Editors / IDEs
+# ---------------------------------------------------------------------------
+
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------------------
+# OS
+# ---------------------------------------------------------------------------
+
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini

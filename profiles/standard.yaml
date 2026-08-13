@@ -1,0 +1,21 @@
+name: standard
+
+api:
+  min_instances: 1
+  max_instances: 10
+  cpu: 1
+  memory: 1Gi
+
+worker:
+  instances: 1
+
+database:
+  high_availability: true
+  backups: true
+  point_in_time_recovery: true
+  deletion_protection: true
+
+redis:
+  high_availability: true
+  tls: true
+  auth: true

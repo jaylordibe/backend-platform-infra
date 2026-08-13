@@ -1,0 +1,76 @@
+version: 1
+
+application:
+  name: required
+  environment: required
+
+api:
+  image: required
+  command: optional
+  port: required
+  health_path: required
+  cpu: configurable
+  memory: configurable
+  min_instances: configurable
+  max_instances: configurable
+  env: map
+  secrets: map
+
+worker:
+  enabled: boolean
+  image: defaults_to_api_image
+  command: required_when_enabled
+  instances: configurable
+  cpu: configurable
+  memory: configurable
+  env: map
+  secrets: map
+
+scheduler:
+  enabled: boolean
+  command: required_when_enabled
+  cadence: required_when_enabled
+  execution: short_lived
+
+migration:
+  enabled: boolean
+  image: defaults_to_api_image
+  command: required_when_enabled
+  timeout_seconds: configurable
+
+database:
+  enabled: boolean
+  engine: postgres_or_mysql
+  version: provider_supported
+  high_availability: boolean
+  deletion_protection: boolean
+  backups: boolean
+  point_in_time_recovery: boolean
+  private_network: preferred
+  sizing: provider_specific
+
+redis:
+  enabled: boolean
+  high_availability: boolean
+  tls: preferred
+  auth: preferred
+  private_network: preferred
+  sizing: provider_specific
+
+storage:
+  enabled: boolean
+  private_by_default: true
+  versioning: recommended
+  public_access_prevention: recommended
+
+security:
+  workload_identity: required_where_supported
+  long_lived_cloud_keys: forbidden_by_default
+  secrets_at_runtime: true
+  edge_rate_limiting: recommended
+
+observability:
+  stdout_stderr_logs: true
+  metrics: true
+  alerts: true
+  budget_alerts: recommended

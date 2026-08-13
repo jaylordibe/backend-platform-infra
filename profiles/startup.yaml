@@ -1,0 +1,33 @@
+name: startup
+
+intent:
+  secure: true
+  cost_optimized: true
+  tolerate_single_zone_database_downtime: true
+
+api:
+  min_instances: 0
+  max_instances: 3
+  cpu: 1
+  memory: 1Gi
+
+worker:
+  instances: 1
+  cpu: 1
+  memory: 1Gi
+
+database:
+  high_availability: false
+  backups: true
+  point_in_time_recovery: true
+  deletion_protection: true
+
+redis:
+  high_availability: false
+  smallest_practical_size: true
+  tls: true
+  auth: true
+
+storage:
+  private: true
+  versioning: true
