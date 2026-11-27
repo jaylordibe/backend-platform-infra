@@ -5,6 +5,7 @@ README.md
 contracts/application.yaml
 docs/app-contract.md
 docs/getting-started.md
+docs/images/cover.webp
 docs/operations.md
 docs/provider-roadmap.md
 docs/security.md

@@ -1,212 +1,244 @@
-# Provider-Neutral Application Infrastructure
+<div align="center">
 
-Reusable infrastructure for containerized backend applications, built around a
-single provider-neutral application contract with one provider adapter per cloud.
+<img src="docs/images/cover.webp" width="100%" alt="Backend Platform Infra — One application contract. Multiple cloud providers.">
 
-Bring any containerized backend — Node.js, PHP, Python, Go, Java — that speaks
-HTTP, runs background workers, and needs a database, cache, and object storage.
-Your application repository stays cloud-neutral; all provider-specific
-infrastructure lives here, behind a contract that does not change when the cloud
-does.
+Reusable Terraform for containerized backends —<br>
+one provider-neutral contract, one adapter per cloud.
 
-| | |
-| --- | --- |
-| Status | `v0.1` — GCP adapter implemented, AWS/Azure contracts defined |
-| Terraform | `>= 1.9.0` |
-| Providers | `hashicorp/google >= 7.0, < 8.0`, `hashicorp/random >= 3.6, < 4.0` |
-| License | MIT |
+![Status: v0.1](https://img.shields.io/badge/status-v0.1-57606a?style=flat-square)
+![Terraform >= 1.9](https://img.shields.io/badge/Terraform-%E2%89%A5%201.9-57606a?style=flat-square)
+![GCP: implemented](https://img.shields.io/badge/GCP-implemented-57606a?style=flat-square)
+![AWS, Azure: contract defined](https://img.shields.io/badge/AWS%20%C2%B7%20Azure-contract%20defined-57606a?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/license-MIT-57606a?style=flat-square)](LICENSE)
 
-## Architecture
+Node.js · PHP · Python · Go · Java — anything in a container
 
-```text
-your application repository
-        |
-        | runtime contract
-        v
-contracts/application.yaml
-        |
-        +--------------------+--------------------+
-        |                    |                    |
-        v                    v                    v
- providers/gcp          providers/aws        providers/azure
- Terraform v0.1         contract             contract
- implemented            defined              defined
+**[Why](#why-backend-platform-infra)** · **[Before&nbsp;you&nbsp;start](#before-you-start)** ·
+**[Quick&nbsp;start](#quick-start)** · **[How&nbsp;it&nbsp;works](#how-it-works)** ·
+**[Security](#security-in-short)** · **[Docs](#documentation)** · **[Development](#development)**
+
+</div>
+
+---
+
+## Why Backend Platform Infra
+
+For a backend that speaks HTTP, runs background workers, and needs a database,
+a cache and object storage. Your application repository stays cloud-neutral;
+everything provider-specific lives here, behind a contract that does not change
+when the cloud does.
+
+| Your application repository | This repository |
+|---|---|
+| Builds one container image, tagged with its git SHA | Provisions the network, registry, database, Redis and storage |
+| Reads its settings and secrets from environment variables | Generates database and Redis credentials into the cloud's secret store |
+| Declares its commands, ports and health paths | Runs the API, worker, migration job and scheduler with separate identities |
+| Never names a cloud | Holds one adapter per cloud, each implementing the same contract |
+
+A separate repository means infrastructure improves and is versioned
+independently of the applications using it, one module serves many projects,
+and each production app pins a stable tag. A single "multi-cloud" module tends
+to hide differences between providers that matter, so each provider's
+implementation stays separate on purpose.
+
+## Before you start
+
+- **Terraform `>= 1.9`**, `gcloud` and Docker on the machine you deploy from.
+- **A GCP project per environment**, such as `myapp-staging` and
+  `myapp-production`. Authenticate with your normal operator identity; do not
+  create a service-account JSON key to run Terraform.
+- **A containerized backend** with an HTTP health endpoint. The
+  [application contract](docs/app-contract.md) lists everything it must
+  provide.
+
+## Quick start
+
+On GCP. The full walkthrough, including what to verify on staging, is in
+[Getting started](docs/getting-started.md).
+
+**1. Create the remote state bucket** — once per organization.
+
+```bash
+cd providers/gcp/bootstrap/state
+cp terraform.tfvars.example terraform.tfvars
+terraform init && terraform apply
 ```
 
-A single fake "multi-cloud Terraform module" tends to hide important provider
-differences. Provider implementations stay separate on purpose.
+**2. Pick an example and configure it.**
 
-## Repository layout
-
-```text
-contracts/application.yaml        provider-neutral runtime contract
-profiles/                         startup / standard / high-availability sizing intent
-providers/gcp/modules/application GCP Terraform module (the adapter)
-providers/gcp/examples/nestjs     NestJS deployment example
-providers/gcp/examples/laravel    Laravel deployment example
-providers/gcp/bootstrap/state     remote Terraform state bucket
-providers/aws, providers/azure    contracts for future implementation
-scripts/validate.sh               fmt check + init/validate of both examples
-docs/                             getting started, contract, security, operations
+```bash
+cd ../../examples/nestjs        # or examples/laravel
+cp terraform.tfvars.example terraform.tfvars
 ```
 
-## The application contract
+The examples are starting points, not requirements: point one at your own image
+and adjust its `api`, `worker`, `migration` and `scheduler` blocks to your
+runtime's commands and health endpoints.
 
-`contracts/application.yaml` defines the workload shape every provider adapter
-must satisfy:
+**3. Create your application's own secrets** — signing keys, API keys, mail
+credentials — in Secret Manager, and reference their IDs from
+`terraform.tfvars` through `extra_secret_env`. Database and Redis credentials
+are generated by the module; never create those by hand.
+
+**4. Create the registry before the first image exists.**
+
+```bash
+terraform init
+terraform apply \
+  -target=module.app.google_project_service.required \
+  -target=module.app.google_artifact_registry_repository.app
+```
+
+`-target` is for this bootstrap only, never for a normal apply.
+
+**5. Push a SHA-tagged image, set `api_image`, then apply.**
+
+```bash
+terraform plan
+terraform apply
+```
+
+**6. Run the migrations.**
+
+```bash
+gcloud run jobs execute <app>-<env>-migration --region <region> --wait
+```
+
+> [!TIP]
+> Apply to staging first. Staging is the compatibility gate before production.
+
+## How it works
+
+```mermaid
+flowchart TB
+    app["Your application repository<br/>one image · env vars · secrets"]
+    contract["contracts/application.yaml<br/>the provider-neutral contract"]
+    app -- "runtime contract" --> contract
+    contract --> gcp["providers/gcp<br/>Terraform · implemented"]
+    contract --> aws["providers/aws<br/>contract defined"]
+    contract --> azure["providers/azure<br/>contract defined"]
+```
+
+### The application contract
+
+[`contracts/application.yaml`](contracts/application.yaml) defines the workload
+shape every provider adapter must satisfy. Applications consume it only through
+environment variables and secrets, so they never reference a specific cloud.
 
 | Block | Purpose |
-| --- | --- |
-| `api` | long-running HTTP workload with liveness/readiness paths |
-| `worker` | background queue consumer |
-| `migration` | one-off, run-to-completion database migration |
-| `scheduler` | recurring short-lived job (cron-style work, framework schedulers) |
-| `database` | managed PostgreSQL, private networking, backups + PITR |
-| `redis` | managed Redis with TLS and auth |
-| `storage` | private object storage |
-| `security` | workload identity, runtime secrets, no long-lived cloud keys |
-| `observability` | logs, metrics, alerts, budget alerts |
+|---|---|
+| `api` | Long-running HTTP workload with liveness and readiness paths |
+| `worker` | Background queue consumer |
+| `migration` | One-off, run-to-completion database migration |
+| `scheduler` | Recurring short-lived job (cron-style work, framework schedulers) |
+| `database` | Managed PostgreSQL, private networking, backups and point-in-time recovery |
+| `redis` | Managed Redis with TLS and auth |
+| `storage` | Private object storage |
+| `security` | Workload identity, runtime secrets, no long-lived cloud keys |
+| `observability` | Logs, metrics, alerts, budget alerts |
 
-Applications consume this contract through environment variables and secrets, so
-they never reference a specific cloud. See `docs/app-contract.md`.
+### On GCP
 
-## GCP mapping
+| Contract | GCP |
+|---|---|
+| API | Cloud Run service (public) |
+| Worker | Cloud Run worker pool |
+| Migration | Cloud Run job |
+| Scheduler | Cloud Run job + Cloud Scheduler |
+| Database | Cloud SQL PostgreSQL, private IP |
+| Redis | Memorystore, TLS + auth |
+| Object storage | Cloud Storage, private and versioned |
+| Secrets | Secret Manager |
+| Registry | Artifact Registry |
+| Private network | VPC + private service access |
 
-```text
-API                Cloud Run service
-Worker             Cloud Run worker pool
-Migration          Cloud Run job
-Scheduler          Cloud Run job + Cloud Scheduler
-Database           Cloud SQL PostgreSQL (private IP)
-Redis              Memorystore (TLS + auth)
-Object storage     Cloud Storage (private, versioned)
-Secrets            Secret Manager
-Registry           Artifact Registry
-Private network    VPC + private service access
-```
-
-### What the GCP module provisions
-
-- VPC, subnet, and private service access for Cloud SQL and Memorystore
-- Artifact Registry repository for immutable, SHA-tagged images
-- Separate service accounts for api, worker, migration, scheduler, and the
-  scheduler invoker
-- Cloud SQL PostgreSQL with backups, PITR, and configurable deletion protection
-  (backup retention: 14 on HA, 7 otherwise)
-- Memorystore Redis, Cloud Storage bucket with public access prevention
-- Secret Manager secrets generated by infrastructure — `DATABASE_URL`,
-  `DB_PASSWORD`, `REDIS_URL`, `REDIS_PASSWORD`, `REDIS_TLS_CA` — plus per-service
-  IAM bindings for those and for application-owned secrets passed via
-  `extra_secret_env`
-- Cloud Run api service (public), worker pool, migration job, and scheduler job
-  wired to Cloud Scheduler
+The module also creates separate service accounts for the api, worker,
+migration and scheduler and for the scheduler's invoker, and grants each
+workload access to the generated and application-owned secrets. Cloud SQL keeps 14 backups with high availability and 7
+without, with configurable deletion protection.
 
 Module outputs: `api_url`, `artifact_registry_repository`, `object_bucket`,
 `database_instance`, `redis_instance`, `generated_secret_ids`,
 `runtime_service_accounts`.
 
-## Quick start
+AWS and Azure have their target mappings defined in
+[`providers/aws`](providers/aws/README.md) and
+[`providers/azure`](providers/azure/README.md); their Terraform is not shipped
+yet ([roadmap](docs/provider-roadmap.md)).
 
-Full walkthrough in `docs/getting-started.md`. Short version:
+### Sizing profiles
 
-```bash
-# 1. remote state (once per organization)
-cd providers/gcp/bootstrap/state
-cp terraform.tfvars.example terraform.tfvars
-terraform init && terraform apply
-
-# 2. pick an example and configure it
-cd ../../examples/nestjs        # or examples/laravel
-cp terraform.tfvars.example terraform.tfvars
-
-# 3. bootstrap the registry before the first image exists
-terraform init
-terraform apply \
-  -target=module.app.google_project_service.required \
-  -target=module.app.google_artifact_registry_repository.app
-
-# 4. build and push a SHA-tagged image, set api_image, then
-terraform plan
-terraform apply
-
-# 5. run migrations
-gcloud run jobs execute <app>-<env>-migration --region <region> --wait
-```
-
-Create your application-owned secrets (signing keys, API keys, mail credentials)
-in Secret Manager first and reference their IDs from `terraform.tfvars` via
-`extra_secret_env`. Database and Redis credentials are generated by the module —
-you never create those by hand.
-
-The two examples are starting points, not requirements. Copy either one, point it
-at your own image, and adjust the `api` / `worker` / `migration` / `scheduler`
-blocks to your runtime's commands and health endpoints.
-
-`-target` is for the registry bootstrap only, never for normal applies.
-
-## Sizing profiles
-
-`profiles/` describes sizing intent; you apply it by changing Terraform inputs,
-never application code.
+[`profiles/`](profiles/) describes sizing intent. You apply it by changing
+Terraform inputs, never application code.
 
 | Profile | API instances | Worker | Database | Redis |
-| --- | --- | --- | --- | --- |
-| `startup` | 0 → 3 | 1 | single-zone, backups + PITR | smallest practical |
+|---|---|---|---|---|
+| `startup` | 0 → 3 | 1 | Single-zone, backups + PITR | Smallest practical |
 | `standard` | 1 → 10 | 1 | HA | HA |
 | `high-availability` | 2 → 20 | 2 | HA | HA |
 
-Both examples ship with the `startup` profile. `high-availability` additionally
-requires tested restore, tested rollback, and a multi-instance load test.
+Both examples ship with `startup`. `high-availability` additionally requires a
+tested restore, a tested rollback and a multi-instance load test.
 
-## Validation
+## Security in short
 
-```bash
-make fmt        # terraform fmt -recursive
-make validate   # fmt check + init -backend=false + validate on both examples
-```
+- **No long-lived cloud keys.** Workloads run as their own identity, and CI
+  should use OIDC federation instead of static credentials.
+- **Only the API is public.** The database and Redis are reachable on private
+  networking only; object storage is private by default.
+- **Secrets are injected at runtime,** never baked into images or committed in
+  `.tfvars`. Terraform state is treated as sensitive.
+- **Images are immutable,** tagged with a git SHA, never `latest` in production.
 
-Before any real deployment, also run `terraform init`, `terraform validate`, and
-`terraform plan` against your actual backend. Terraform was not available in the
-environment that generated this package, so treat the first plan as the real
-syntax gate. Staging is the compatibility gate before production.
-
-`terraform.tfvars` files are gitignored; `*.tfvars.example` files are tracked.
-`.terraform.lock.hcl` is committed on purpose so provider versions stay
-reproducible.
+The full baseline every adapter must preserve: [Security](docs/security.md).
 
 ## Versioning
 
-Semantic versioning, tagged from this repository. Pin production projects to a
-tag rather than following `main`:
+Semantic versioning, tagged from this repository. Pin each production project
+to a tag rather than following `main`:
 
 ```hcl
-source = "git::https://github.com/jaylordibe/backend-platform-infra.git//providers/gcp/modules/application?ref=v1.0.0"
+source = "git::https://github.com/jaylordibe/backend-platform-infra.git//providers/gcp/modules/application?ref=vX.Y.Z"
 ```
 
-See `docs/versioning.md`.
+Policy: [Versioning](docs/versioning.md).
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| `docs/getting-started.md` | end-to-end first deployment |
-| `docs/app-contract.md` | what applications must implement |
-| `docs/security.md` | identity, networking, secrets, container baseline |
-| `docs/operations.md` | pre-production checklist |
-| `docs/versioning.md` | release and pinning policy |
-| `docs/provider-roadmap.md` | planned AWS and Azure implementations |
+| Topic | |
+|---|---|
+| [Getting started](docs/getting-started.md) | The first deployment, end to end |
+| [Application contract](docs/app-contract.md) | What an application must implement, with NestJS and Laravel examples |
+| [Security](docs/security.md) | Identity, networking, secrets, the container baseline |
+| [Operations](docs/operations.md) | The pre-production checklist |
+| [Versioning](docs/versioning.md) | Releases and pinning |
+| [Provider roadmap](docs/provider-roadmap.md) | The planned AWS and Azure implementations |
 
-## Why a separate repository?
+## Development
 
-- improve infrastructure without touching application code
-- version infrastructure independently of the applications that consume it
-- reuse one provider module across many projects and teams
-- pin each production app to a stable infrastructure tag
-- add AWS/Azure later without pushing provider logic into applications
+```bash
+make fmt        # terraform fmt -recursive
+make validate   # fmt check, then init -backend=false and validate on both examples
+```
 
-## Contributing
+`make validate` checks syntax and internal consistency only. Before a real deployment, run
+`terraform plan` against your actual backend: the first plan is the real gate.
 
-Provider adapters are the main area of work — see `docs/provider-roadmap.md` for
-the AWS and Azure contracts. Any adapter must satisfy
-`contracts/application.yaml` and the invariants in `docs/security.md`, and must
-keep `make validate` clean.
+`terraform.tfvars` files are gitignored and `*.tfvars.example` files are
+tracked. `.terraform.lock.hcl` is deliberately not ignored: commit the one
+`terraform init` creates, so provider versions stay reproducible.
+
+Provider adapters are the main area of work. A new adapter must satisfy
+[`contracts/application.yaml`](contracts/application.yaml) and the invariants in
+[Security](docs/security.md), and keep `make validate` clean. Issues and pull
+requests are welcome.
+
+---
+
+<div align="center">
+
+**One application contract. Multiple cloud providers.**
+
+MIT licensed · see [LICENSE](LICENSE)
+
+</div>
