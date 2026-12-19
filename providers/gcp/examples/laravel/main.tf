@@ -3,8 +3,8 @@ module "app" {
 
   project_id  = var.project_id
   region      = var.region
-  app_name    = "laravel-api"
-  environment = "production"
+  app_name    = var.app_name
+  environment = var.environment
 
   api = {
     image          = var.api_image

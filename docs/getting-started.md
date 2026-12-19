@@ -6,7 +6,7 @@ Either fork it, or reference the module by tag from your own Terraform:
 
 ```hcl
 module "app" {
-  source = "git::https://github.com/jaylordibe/backend-platform-infra.git//providers/gcp/modules/application?ref=v1.0.0"
+  source = "git::https://github.com/jaylordibe/backend-platform-infra.git//providers/gcp/modules/application?ref=vX.Y.Z"
   # ...
 }
 ```
@@ -81,7 +81,9 @@ First apply only service enablement + registry:
 ```bash
 cd providers/gcp/examples/nestjs
 
-terraform init
+terraform init \
+  -backend-config="bucket=<state-bucket>" \
+  -backend-config="prefix=<app_name>/<environment>"
 
 terraform apply \
   -target=module.app.google_project_service.required \
@@ -97,7 +99,7 @@ Use a git SHA, not `latest`.
 Example concept:
 
 ```text
-asia-southeast1-docker.pkg.dev/PROJECT/nestjs-api-production/app:<GIT_SHA>
+asia-southeast1-docker.pkg.dev/PROJECT/<app_name>-<environment>/app:<GIT_SHA>
 ```
 
 Update `api_image` in your environment inputs.
@@ -122,11 +124,9 @@ Never commit production `terraform.tfvars` containing sensitive identifiers.
 
 ## 7. Remote Terraform state
 
-Before production, configure a remote GCS backend or HCP Terraform.
-
-Do not rely on laptop-local state.
-
-Keep state isolated per project/environment.
+The examples declare a `gcs` backend; `terraform init` takes the bucket created
+by `providers/gcp/bootstrap/state` and a prefix per environment (step 4). Do not
+rely on laptop-local state, and keep state isolated per project and environment.
 
 ## 8. Validate and plan
 
@@ -148,7 +148,7 @@ terraform apply
 Then execute the migration job:
 
 ```bash
-gcloud run jobs execute <app>-staging-migration \
+gcloud run jobs execute <app_name>-<environment>-migration \
   --region <region> \
   --wait
 ```

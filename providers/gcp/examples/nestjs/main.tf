@@ -3,8 +3,8 @@ module "app" {
 
   project_id  = var.project_id
   region      = var.region
-  app_name    = "nestjs-api"
-  environment = "production"
+  app_name    = var.app_name
+  environment = var.environment
 
   api = {
     image          = var.api_image
@@ -19,8 +19,8 @@ module "app" {
     memory         = "1Gi"
 
     env = {
-      NODE_ENV            = "production"
-      PORT                = "8080"
+      NODE_ENV             = "production"
+      PORT                 = "8080"
       QUEUE_WORKER_ENABLED = "false"
     }
   }
@@ -33,7 +33,7 @@ module "app" {
     memory    = "1Gi"
 
     env = {
-      NODE_ENV            = "production"
+      NODE_ENV             = "production"
       QUEUE_WORKER_ENABLED = "true"
     }
   }

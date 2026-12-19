@@ -5,17 +5,17 @@ variable "environment" { type = string }
 
 variable "api" {
   type = object({
-    image         = string
-    command       = optional(list(string))
-    port          = number
-    liveness_path = string
+    image          = string
+    command        = optional(list(string))
+    port           = number
+    liveness_path  = string
     readiness_path = string
-    min_instances = number
-    max_instances = number
-    concurrency   = number
-    cpu           = string
-    memory        = string
-    env           = map(string)
+    min_instances  = number
+    max_instances  = number
+    concurrency    = number
+    cpu            = string
+    memory         = string
+    env            = map(string)
   })
 }
 

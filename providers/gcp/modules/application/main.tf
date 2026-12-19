@@ -255,7 +255,7 @@ locals {
   generated_secrets = merge({
     DATABASE_URL = local.database_url
     DB_PASSWORD  = random_password.database.result
-  }, var.redis.enabled ? {
+    }, var.redis.enabled ? {
     REDIS_URL      = local.redis_url
     REDIS_PASSWORD = local.redis_password
     REDIS_TLS_CA   = local.redis_ca
@@ -307,9 +307,9 @@ locals {
     STORAGE_GCS_BUCKET     = google_storage_bucket.objects.name
 
     # Laravel GCS adapter.
-    FILESYSTEM_DISK                  = "gcs"
-    GOOGLE_CLOUD_PROJECT_ID          = var.project_id
-    GOOGLE_CLOUD_STORAGE_BUCKET      = google_storage_bucket.objects.name
+    FILESYSTEM_DISK             = "gcs"
+    GOOGLE_CLOUD_PROJECT_ID     = var.project_id
+    GOOGLE_CLOUD_STORAGE_BUCKET = google_storage_bucket.objects.name
   }
 }
 
@@ -457,9 +457,8 @@ resource "google_cloud_run_v2_service_iam_member" "api_public" {
 resource "google_cloud_run_v2_worker_pool" "worker" {
   count = var.worker.enabled ? 1 : 0
 
-  name            = "${local.prefix}-worker"
-  location        = var.region
-  service_account = google_service_account.worker.email
+  name     = "${local.prefix}-worker"
+  location = var.region
 
   deletion_protection = var.environment == "production"
 
@@ -469,6 +468,8 @@ resource "google_cloud_run_v2_worker_pool" "worker" {
   }
 
   template {
+    service_account = google_service_account.worker.email
+
     vpc_access {
       network_interfaces {
         network    = google_compute_network.app.id
