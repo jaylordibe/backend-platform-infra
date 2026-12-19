@@ -213,9 +213,8 @@ public issue.
 
 ## Versioning
 
-Semantic versioning, tagged from this repository. No release is tagged yet:
-until the first one, pin a commit (`?ref=<sha>`), never `main`. After that, pin
-each production project to a tag:
+Semantic versioning, tagged from this repository. Pin each production project
+to a tag rather than following `main`:
 
 ```hcl
 source = "git::https://github.com/jaylordibe/backend-platform-infra.git//providers/gcp/modules/application?ref=vX.Y.Z"
