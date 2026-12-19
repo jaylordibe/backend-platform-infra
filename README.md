@@ -176,7 +176,7 @@ without, with configurable deletion protection.
 
 Module outputs: `api_url`, `artifact_registry_repository`, `object_bucket`,
 `database_instance`, `redis_instance`, `generated_secret_ids`,
-`runtime_service_accounts`.
+`runtime_service_accounts`. The examples re-export them, so `terraform output api_url` works there.
 
 AWS and Azure have their target mappings defined in
 [`providers/aws`](providers/aws/README.md) and
