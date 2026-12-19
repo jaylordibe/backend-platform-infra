@@ -71,6 +71,10 @@ cd ../../examples/nestjs        # or examples/laravel
 cp terraform.tfvars.example terraform.tfvars
 ```
 
+Set `app_name` and `environment` in the example's `main.tf` for the project you
+are applying to: resource names, the registry and the migration job are all
+`<app_name>-<environment>-…`. The examples ship with `environment = "production"`.
+
 The examples are starting points, not requirements: point one at your own image
 and adjust its `api`, `worker`, `migration` and `scheduler` blocks to your
 runtime's commands and health endpoints.
@@ -91,7 +95,16 @@ terraform apply \
 
 `-target` is for this bootstrap only, never for a normal apply.
 
-**5. Push a SHA-tagged image, set `api_image`, then apply.**
+**5. Push a SHA-tagged image, set `api_image`, then apply.** The registry is
+named `<app_name>-<environment>`:
+
+```bash
+gcloud auth configure-docker <region>-docker.pkg.dev
+docker build -t <region>-docker.pkg.dev/<project>/<app_name>-<environment>/app:$(git rev-parse HEAD) .
+docker push <region>-docker.pkg.dev/<project>/<app_name>-<environment>/app:$(git rev-parse HEAD)
+```
+
+Set `api_image` in `terraform.tfvars` to that reference, then:
 
 ```bash
 terraform plan
@@ -191,11 +204,14 @@ tested restore, a tested rollback and a multi-instance load test.
 - **Images are immutable,** tagged with a git SHA, never `latest` in production.
 
 The full baseline every adapter must preserve: [Security](docs/security.md).
+To report a vulnerability, see [SECURITY.md](SECURITY.md); please don't open a
+public issue.
 
 ## Versioning
 
-Semantic versioning, tagged from this repository. Pin each production project
-to a tag rather than following `main`:
+Semantic versioning, tagged from this repository. No release is tagged yet:
+until the first one, pin a commit (`?ref=<sha>`), never `main`. After that, pin
+each production project to a tag:
 
 ```hcl
 source = "git::https://github.com/jaylordibe/backend-platform-infra.git//providers/gcp/modules/application?ref=vX.Y.Z"
