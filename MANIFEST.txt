@@ -2,6 +2,7 @@
 LICENSE
 Makefile
 README.md
+SECURITY.md
 contracts/application.yaml
 docs/app-contract.md
 docs/getting-started.md
@@ -15,14 +16,17 @@ profiles/standard.yaml
 profiles/startup.yaml
 providers/aws/README.md
 providers/azure/README.md
+providers/gcp/bootstrap/state/.terraform.lock.hcl
 providers/gcp/bootstrap/state/main.tf
 providers/gcp/bootstrap/state/terraform.tfvars.example
 providers/gcp/bootstrap/state/variables.tf
 providers/gcp/bootstrap/state/versions.tf
+providers/gcp/examples/laravel/.terraform.lock.hcl
 providers/gcp/examples/laravel/main.tf
 providers/gcp/examples/laravel/terraform.tfvars.example
 providers/gcp/examples/laravel/variables.tf
 providers/gcp/examples/laravel/versions.tf
+providers/gcp/examples/nestjs/.terraform.lock.hcl
 providers/gcp/examples/nestjs/main.tf
 providers/gcp/examples/nestjs/terraform.tfvars.example
 providers/gcp/examples/nestjs/variables.tf
